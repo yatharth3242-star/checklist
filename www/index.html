@@ -186,6 +186,20 @@ input[type=range]{-webkit-appearance:auto!important;appearance:auto!important;wi
 #tabs.dg button{transform:none!important}
 #tabs button.pv{color:var(--ac)}
 #tabs.dg button.on:not(.pv){color:var(--mut)}
+.chip,.btn.g,.seg button,input,textarea,select{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#tabs,#fab,#ind{will-change:transform}
+#ind{transition:transform .55s cubic-bezier(.3,1.4,.4,1),width .5s cubic-bezier(.3,1.4,.4,1),scale .45s cubic-bezier(.34,1.8,.5,1)}
+#ind::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.25));box-shadow:inset 0 2px 3px rgba(255,255,255,.9),0 8px 24px rgba(40,60,160,.35);opacity:0;transition:opacity .3s}
+#ind.drag{background:var(--bg);box-shadow:inset 0 1px 1px var(--gb)}
+#ind.drag::after{opacity:1}
+#undo{transition:opacity .4s ease,transform .5s cubic-bezier(.2,1.4,.4,1)}
+#ov{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.3)}
+#ov.on{animation:fade .3s ease}
+#ov.out{animation:fadeo .28s ease forwards}
+#ov.out #sheet{animation:down .28s cubic-bezier(.4,0,1,1) forwards}
+@keyframes fade{from{opacity:0}}
+@keyframes fadeo{to{opacity:0}}
+@keyframes down{to{transform:translateY(100%)}}
 </style>
 </head>
 <body>
@@ -334,7 +348,7 @@ const TH=[['Blue','#0a84ff','#bf5af2','#30d0ff'],['Purple','#8e5cf7','#ff6fa5','
 if(!S.fx)S.fx={s:60,th:0,bg:'plain'};
 function rgb(h){const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255]}
 function applyFX(){const f=S.fx,r=document.documentElement.style,t=TH[f.th]||TH[0],dark=S.theme==='dark'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches),s=f.s/100,a=rgb(t[1]),b=rgb(t[2]),c=rgb(t[3]),rg=(x,al)=>'rgba('+x[0]+','+x[1]+','+x[2]+','+al+')',base=dark?'#000':'#f2f2f7';
- r.setProperty('--ac',t[1]);r.setProperty('--bl',(6+s*46).toFixed(1)+'px');r.setProperty('--sat',(120+s*110).toFixed(0)+'%');
+ r.setProperty('--ac',t[1]);r.setProperty('--bl',(6+s*30).toFixed(1)+'px');r.setProperty('--sat',(120+s*110).toFixed(0)+'%');
  r.setProperty('--card',dark?'rgba(255,255,255,'+(.05+s*.04).toFixed(3)+')':'rgba(255,255,255,'+(.88-s*.5).toFixed(3)+')');
  r.setProperty('--sh',dark?'rgba(30,30,36,'+(.92-s*.2).toFixed(2)+')':'rgba(250,250,252,'+(.92-s*.22).toFixed(2)+')');
  r.setProperty('--gb',dark?'rgba(255,255,255,'+(.1+s*.25).toFixed(2)+')':'rgba(255,255,255,'+(.6+s*.4).toFixed(2)+')');
@@ -349,7 +363,7 @@ A.fxbg=function(i){S.fx.bg=i;applyFX();save();R()};
 const _th=A.theme;A.theme=function(i,b){_th(i,b);applyFX()};
 document.addEventListener('input',e=>{if(e.target.id==='fx-s'){S.fx.s=+e.target.value;const v=document.getElementById('fxv');if(v)v.textContent=e.target.value+'%';applyFX();save()}});
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyFX)}catch(e){}
-(function(){const T=document.getElementById('tabs'),ind=document.getElementById('ind'),bs=()=>[...T.querySelectorAll('button')];let st=null;
+(function(){return;const T=document.getElementById('tabs'),ind=document.getElementById('ind'),bs=()=>[...T.querySelectorAll('button')];let st=null;
 function near(x){let best=null,bd=1e9;bs().forEach(b=>{const q=b.getBoundingClientRect(),d=Math.abs(q.left+q.width/2-x);if(d<bd){bd=d;best=b}});return best}
 function follow(x){const r=T.getBoundingClientRect(),b=bs(),w=ind.offsetWidth,min=b[0].offsetLeft,max=b[b.length-1].offsetLeft+b[b.length-1].offsetWidth-w,px=Math.max(min,Math.min(max,x-r.left-w/2));ind.style.transform='translateX('+px+'px)';const n=near(x);b.forEach(k=>k.classList.toggle('pv',k===n))}
 function begin(){if(!st||st.drag)return;st.drag=1;clearTimeout(st.tm);try{T.setPointerCapture(st.id)}catch(e){}T.classList.add('dg');ind.classList.add('drag');ind.style.transition='scale .4s cubic-bezier(.34,1.8,.5,1),background .3s,box-shadow .3s';follow(st.x)}
@@ -359,6 +373,24 @@ function end(sel){if(!st)return;clearTimeout(st.tm);const s=st;st=null;if(!s.dra
 T.addEventListener('pointerup',()=>end(true));
 T.addEventListener('pointercancel',()=>end(false));
 })();
+(function(){const T=document.getElementById('tabs'),ind=document.getElementById('ind');let st=null,raf=0;
+function geo(){const b=[...T.querySelectorAll('button')],w=ind.offsetWidth,l=b[b.length-1];return{l:T.getBoundingClientRect().left,b:b,w:w,min:b[0].offsetLeft,max:l.offsetLeft+l.offsetWidth-w,c:b.map(k=>k.offsetLeft+k.offsetWidth/2)}}
+function frame(t){if(!st||!st.drag)return;const g=st.g,dt=Math.min(40,t-(st.t||t));st.t=t;const tg=Math.max(g.min,Math.min(g.max,st.x-g.l-g.w/2));st.p+=(tg-st.p)*(1-Math.exp(-dt/36));ind.style.transform='translate3d('+st.p.toFixed(2)+'px,0,0)';const cx=st.p+g.w/2;let n=0,bd=1e9;g.c.forEach((c,i)=>{const d=Math.abs(c-cx);if(d<bd){bd=d;n=i}});if(n!==st.n){st.n=n;g.b.forEach((k,i)=>k.classList.toggle('pv',i===n))}raf=requestAnimationFrame(frame)}
+function begin(){if(!st||st.drag)return;clearTimeout(st.tm);const ab=T.querySelector('button.on');st.drag=1;st.g=geo();st.p=ab?ab.offsetLeft:st.g.min;try{T.setPointerCapture(st.id)}catch(e){}T.classList.add('dg');ind.style.transition='scale .45s cubic-bezier(.34,1.8,.5,1)';ind.classList.add('drag');raf=requestAnimationFrame(frame)}
+T.addEventListener('pointerdown',e=>{st={x:e.clientX,x0:e.clientX,id:e.pointerId,drag:0,n:-1,tm:setTimeout(begin,140)}});
+T.addEventListener('pointermove',e=>{if(!st)return;st.x=e.clientX;if(!st.drag&&Math.abs(st.x-st.x0)>8)begin()});
+function end(sel){if(!st)return;clearTimeout(st.tm);const s=st;st=null;cancelAnimationFrame(raf);if(!s.drag)return;try{T.releasePointerCapture(s.id)}catch(e){}T.classList.remove('dg');ind.classList.remove('drag');ind.style.transition='';s.g.b.forEach(k=>k.classList.remove('pv'));const bt=s.g.b[s.n];if(sel&&bt&&bt.dataset.i!==v)A.tab(bt.dataset.i);else{const ab=T.querySelector('button.on');if(ab)ind.style.transform='translateX('+ab.offsetLeft+'px)'}}
+T.addEventListener('pointerup',()=>end(true));
+T.addEventListener('pointercancel',()=>end(false));
+})();
+let ct=0;
+A.close=function(){const o=document.getElementById('ov');if(!o.classList.contains('on')||o.classList.contains('out'))return;D=null;const t=++ct;o.classList.add('out');setTimeout(()=>{if(t===ct)o.classList.remove('on','out')},280)};
+const _sh=sheet;sheet=function(){ct++;document.getElementById('ov').classList.remove('out');_sh()};
+(function(){const sh=document.getElementById('sheet');let d=null;
+sh.addEventListener('touchstart',e=>{if(e.target.closest('input,textarea,select,button')||sh.scrollTop>0||e.touches[0].clientY-sh.getBoundingClientRect().top>70)return;d={y:e.touches[0].clientY,dy:0}},{passive:true});
+sh.addEventListener('touchmove',e=>{if(!d)return;d.dy=Math.max(0,e.touches[0].clientY-d.y);sh.style.transition='none';sh.style.transform='translateY('+d.dy+'px)'},{passive:true});
+sh.addEventListener('touchend',()=>{if(!d)return;const dy=d.dy;d=null;sh.style.transition='transform .45s cubic-bezier(.2,1.2,.3,1)';sh.style.transform='';if(dy>110)A.close()})})();
+const _R=R;R=function(){const m=new Map();if(!anim)document.querySelectorAll('.t .ck').forEach(b=>m.set(b.dataset.i,b.getBoundingClientRect().top));_R();if(m.size)document.querySelectorAll('.t .ck').forEach(b=>{const o=m.get(b.dataset.i);if(o==null)return;const d=o-b.getBoundingClientRect().top;if(Math.abs(d)>1&&b.parentNode.animate)b.parentNode.animate([{transform:'translateY('+d+'px)'},{transform:'none'}],{duration:450,easing:'cubic-bezier(.2,1,.3,1)'})})};
 applyFX();
 R();
 </script>
