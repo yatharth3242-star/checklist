@@ -19,6 +19,7 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIRequiresFullScreen: true
+        CADisableMinimumFrameRateAdjustment: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dailychecklist.app
